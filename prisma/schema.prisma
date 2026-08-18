@@ -1,0 +1,64 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User{
+  id        String   @id
+  email     String   @unique
+  password  String
+  username  String?
+  avatarUrl String?
+  createdAt DateTime @default(now())
+  
+  ownedDocuments Document[] @relation("OwnedDocuments")
+  
+  memberships DocumentMember[]
+  
+  
+  @@map("users")
+}
+
+model Document{
+  id        String   @id @default(uuid())
+  title     String   @default("Untitled")
+  roomId    String   @unique @default(uuid()) 
+  content   Bytes?  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  ownerId String
+  owner   User   @relation("OwnedDocuments", fields: [ownerId], references: [id])
+
+  members DocumentMember[]
+
+  @@index([ownerId])
+  @@map("documents")
+}
+
+
+enum DocumentRole {
+  OWNER
+  EDITOR
+  VIEWER
+}
+
+
+model DocumentMember {
+  id         String       @id @default(uuid())
+  documentId String
+  userId     String
+  role       DocumentRole @default(EDITOR)
+  joinedAt   DateTime     @default(now())
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([documentId, userId])
+  @@index([userId])
+  @@map("document_members")
+}
