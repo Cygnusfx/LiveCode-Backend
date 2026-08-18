@@ -15,15 +15,13 @@ function parseConnectionRequest(req: IncomingMessage): {
 }
 
 export function attachWebSocketServer(httpServer: HttpServer): void {
-  // noServer: true — we control exactly when the handshake completes,
-  // instead of `ws` accepting the connection automatically.
   const wss = new WebSocketServer({ noServer: true });
 
   httpServer.on("upgrade", async (req, socket, head) => {
     const { roomId, token } = parseConnectionRequest(req);
 
     if (!token) {
-      socket.destroy(); // reject BEFORE the handshake completes
+      socket.destroy(); 
       return;
     }
 
@@ -55,11 +53,6 @@ export function attachWebSocketServer(httpServer: HttpServer): void {
       `WS connection: user ${user.email} joined room ${roomId} as ${membership.role}`,
     );
 
-    // ONLY NOW do we complete the handshake — the client's browser has
-    // been sitting in "connecting" state this whole time, so it hasn't
-    // sent a single byte yet. setupWSConnection attaches its message
-    // listener synchronously inside this callback, before the client
-    // can possibly send its first sync message.
     wss.handleUpgrade(req, socket, head, (conn) => {
       wss.emit("connection", conn, req);
     });

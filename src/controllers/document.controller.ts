@@ -133,10 +133,6 @@ export const renameDocument = asyncHandler(
       throw new AppError("Title is required", 400);
     }
 
-    // Anything thrown inside document.service.ts (e.g. AppError('Document
-    // not found', 404) or AppError('...', 403)) propagates up through this
-    // await, gets caught by asyncHandler, and reaches errorHandler —
-    // no try/catch needed anywhere in this chain.
     const updated = await documentService.renameDocument(
       req.params.documentId as string,
       req.user.id,

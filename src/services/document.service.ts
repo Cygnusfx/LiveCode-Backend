@@ -182,9 +182,6 @@ export async function removeMember(
   const isSelfRemoval = requesterId === targetUserId;
 
   if (document.ownerId === targetUserId) {
-    // Owner can never be removed — including by themselves — since a
-    // document must always have exactly one owner. Deleting the document
-    // is the correct action for an owner who wants out.
     throw new AppError(
       isSelfRemoval
         ? "As the owner, you cannot leave this document. Delete it instead."
@@ -194,9 +191,6 @@ export async function removeMember(
   }
 
   if (!isSelfRemoval) {
-    // Removing someone ELSE requires elevated permission — self-removal
-    // skips this check entirely, since leaving your own access needs no
-    // special permission.
     const requesterMembership = await prisma.documentMember.findUnique({
       where: { documentId_userId: { documentId, userId: requesterId } },
     });

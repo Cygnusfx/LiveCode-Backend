@@ -16,7 +16,6 @@ app.use(cors({ origin: env.clientOrigin, credentials: true }));
 app.use(express.json());
 app.use(errorHandler);
 
-// Public route — no requireAuth, anyone can hit this
 app.get("/health", (_req, res) => {
   res.json({ status: "ok" });
 });
