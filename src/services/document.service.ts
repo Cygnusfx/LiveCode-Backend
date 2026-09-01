@@ -142,6 +142,8 @@ export async function listMembers(documentId: string, requesterId: string) {
     userId: m.userId,
     email: m.user.email,
     role: m.role,
+    username: m.user.username,
+    avatarUrl: m.user.avatarUrl,
   }));
 }
 
@@ -251,5 +253,7 @@ export async function listSharedWithUser(userId: string) {
     updatedAt: m.document.updatedAt,
     role: m.role,
     ownerEmail: m.document.owner.email,
+    username: m.document.owner.username,
+    avatarUrl: m.document.owner.avatarUrl,
   }));
 }

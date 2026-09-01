@@ -202,13 +202,15 @@ export const listSharedDocuments = asyncHandler(
     if (!req.user) throw new AppError("Not authenticated", 401);
     const docs = await documentService.listSharedWithUser(req.user.id);
     res.json(
-      docs.map((d : any) => ({
+      docs.map((d: any) => ({
         id: d.id,
         title: d.title,
         roomId: d.roomId,
         updatedAt: d.updatedAt.toISOString(),
         role: d.role,
         ownerEmail: d.ownerEmail,
+        username: d.username,
+        avatarUrl: d.avatarUrl,
       })),
     );
   },
