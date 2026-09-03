@@ -14,7 +14,6 @@ const app = express();
 
 app.use(cors({ origin: env.clientOrigin, credentials: true }));
 app.use(express.json());
-app.use(errorHandler);
 
 app.get("/health", (_req, res) => {
   res.json({ status: "ok" });
@@ -27,6 +26,7 @@ app.use("/api/me", userRouter);
 // app.listen(env.port, () => {
 //   console.log(`API listening on http://localhost:${env.port}`);
 // });
+app.use(errorHandler);
 
 const server = http.createServer(app);
 

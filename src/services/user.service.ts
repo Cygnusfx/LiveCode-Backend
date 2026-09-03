@@ -1,3 +1,4 @@
+import bcrypt from "bcryptjs";
 import { prisma } from "../config/prisma.js";
 import { AppError } from "../utils/AppError.js";
 
@@ -15,4 +16,12 @@ export async function updateProfile(
   }
 
   return prisma.user.update({ where: { id: userId }, data });
+}
+
+export async function updatePassword(userId: string, newPassword: string) {
+  const hashedPassword = await bcrypt.hash(newPassword, 10);
+  return prisma.user.update({
+    where: { id: userId },
+    data: { password: hashedPassword },
+  });
 }

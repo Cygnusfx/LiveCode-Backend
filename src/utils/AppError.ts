@@ -4,5 +4,6 @@ export class AppError extends Error {
     public statusCode: number = 500,
   ) {
     super(message);
+    this.name = "AppError";
   }
 }

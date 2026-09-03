@@ -7,7 +7,6 @@ import bcrypt from "bcryptjs";
 // delete user
 // get user data
 
-
 // create user data
 export async function createUserData(
   id: string,
@@ -20,8 +19,16 @@ export async function createUserData(
       email,
     },
   });
+  const existingUserByUsername = await prisma.user.findUnique({
+    where: {
+      username,
+    },
+  });
   if (existingUser) {
     throw new AppError("User already exists", 400);
+  }
+  if (existingUserByUsername) {
+    throw new AppError("Username already taken", 400);
   }
   const hashedPassword = await bcrypt.hash(password, 10);
 
@@ -37,6 +44,15 @@ export async function createUserData(
   return { user: userWithoutPassword };
 }
 
+export async function existingUsername(username: string) {
+  const existingUserByUsername = await prisma.user.findUnique({
+    where: {
+      username,
+    },
+  });
+  return !!existingUserByUsername;
+}
+
 // get user data
 export async function getUserData(id: string) {
   const user = await prisma.user.findUnique({
@@ -50,7 +66,6 @@ export async function getUserData(id: string) {
   const { password: _, ...userWithoutPassword } = user;
   return { user: userWithoutPassword };
 }
-
 
 // login user data
 export async function loginUserData(email: string, password: string) {

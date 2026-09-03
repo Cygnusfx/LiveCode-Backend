@@ -2,10 +2,22 @@ import { Request, Response } from "express";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import {
   createUserData,
+  existingUsername,
   getUserData,
   loginUserData,
 } from "../services/auth.service.js";
 import { AppError } from "../utils/AppError.js";
+
+export const checkUsername = asyncHandler(
+  async (req: Request, res: Response) => {
+    const { username } = req.params;
+    if (!username) {
+      throw new AppError("Missing required fields", 400);
+    }
+    const isTaken = await existingUsername(username as string);
+    res.status(200).json({ isTaken });
+  },
+);
 
 // Post /api/users — create a new user
 export const createUser = asyncHandler(async (req: Request, res: Response) => {
