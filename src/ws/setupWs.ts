@@ -4,6 +4,46 @@ import { setupWSConnection } from "y-websocket/bin/utils";
 import { verifyToken } from "../utils/verifyToken.js";
 import { prisma } from "../config/prisma.js";
 
+interface TrackedConnection {
+  ws: WebSocket;
+  userId: string;
+}
+const roomConnections = new Map<string, Set<TrackedConnection>>();
+
+function registerConnection(roomId: string, conn: TrackedConnection) {
+  if (!roomConnections.has(roomId)) roomConnections.set(roomId, new Set());
+  roomConnections.get(roomId)!.add(conn);
+}
+
+function unregisterConnection(roomId: string, conn: TrackedConnection) {
+  roomConnections.get(roomId)?.delete(conn);
+  if (roomConnections.get(roomId)?.size === 0) roomConnections.delete(roomId);
+}
+
+export function revokeConnection(
+  roomId: string,
+  userId: string,
+  code: number,
+  reason: string,
+) {
+  const conns = roomConnections.get(roomId);
+  if (!conns) return;
+  for (const conn of conns) {
+    if (conn.userId === userId) {
+      conn.ws.close(code, reason);
+    }
+  }
+}
+
+export function closeRoom(roomId: string, code: number, reason: string) {
+  const conns = roomConnections.get(roomId);
+  if (!conns) return;
+  for (const conn of conns) {
+    conn.ws.close(code, reason);
+  }
+  roomConnections.delete(roomId);
+}
+
 function parseConnectionRequest(req: IncomingMessage): {
   roomId: string;
   token: string | null;
@@ -21,7 +61,7 @@ export function attachWebSocketServer(httpServer: HttpServer): void {
     const { roomId, token } = parseConnectionRequest(req);
 
     if (!token) {
-      socket.destroy(); 
+      socket.destroy();
       return;
     }
 
@@ -53,14 +93,34 @@ export function attachWebSocketServer(httpServer: HttpServer): void {
       `WS connection: user ${user.email} joined room ${roomId} as ${membership.role}`,
     );
 
+    // wss.handleUpgrade(req, socket, head, (conn) => {
+    //   wss.emit("connection", conn, req);
+    // });
     wss.handleUpgrade(req, socket, head, (conn) => {
-      wss.emit("connection", conn, req);
+      wss.emit("connection", conn, req, { roomId, userId: user.id });
     });
   });
 
-  wss.on("connection", (conn, req) => {
-    setupWSConnection(conn, req);
-  });
+  // wss.on("connection", (conn, req) => {
+  //   setupWSConnection(conn, req);
+  // });
+  wss.on(
+    "connection",
+    (
+      conn: any,
+      req: IncomingMessage,
+      meta: { roomId: string; userId: string },
+    ) => {
+      const tracked: TrackedConnection = { ws: conn, userId: meta.userId };
+      registerConnection(meta.roomId, tracked);
+
+      conn.on("close", () => {
+        unregisterConnection(meta.roomId, tracked);
+      });
+
+      setupWSConnection(conn, req);
+    },
+  );
 
   console.log("WebSocket server attached (Yjs sync via y-websocket)");
 }

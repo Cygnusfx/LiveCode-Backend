@@ -55,3 +55,11 @@ export const updateMyPassword = asyncHandler(
     res.json({ success: true, message: "Password updated successfully" });
   },
 );
+
+export const deleteMyAccount = asyncHandler(
+  async (req: Request, res: Response) => {
+    if (!req.user) throw new AppError("Not authenticated", 401);
+    await userService.deleteAccountCompletely(req.user.id);
+    res.status(204).send();
+  },
+);

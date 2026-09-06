@@ -14,6 +14,7 @@ export const env = {
   clientOrigin: required("CLIENT_ORIGIN"),
   supabaseUrl: required("SUPABASE_URL"),
   supabasePublishableKey: required("SUPABASE_PUBLISHABLE_KEY"),
+  supabaseSecretKey: required("SUPABASE_SECRET_KEY"),
   databaseUrl: required("DATABASE_URL"),
   directUrl: required("DIRECT_URL"),
   isDev: process.env.isDevelopment === "true",

@@ -1,6 +1,7 @@
 import { prisma } from "../config/prisma.js";
 import { DocumentRole, DocumentSummaryDto } from "../types/dto.js";
 import { AppError } from "../utils/AppError.js";
+import { revokeConnection, closeRoom } from "../ws/setupWs.js";
 
 export async function createDocument(userId: string, title: string) {
   return prisma.document.create({
@@ -124,6 +125,7 @@ export async function deleteDocument(
     throw new AppError("Only the owner can delete this document", 403);
   }
   await prisma.document.delete({ where: { id: documentId } });
+  closeRoom(document.roomId, 4004, "Document deleted");
 }
 
 export async function listMembers(documentId: string, requesterId: string) {
@@ -204,6 +206,8 @@ export async function removeMember(
   await prisma.documentMember.delete({
     where: { documentId_userId: { documentId, userId: targetUserId } },
   });
+  const doc = await prisma.document.findUnique({ where: { id: documentId } });
+  if (doc) revokeConnection(doc.roomId, targetUserId, 4003, "Access revoked");
 }
 
 export async function updateMemberRole(
@@ -232,6 +236,10 @@ export async function updateMemberRole(
     where: { documentId_userId: { documentId, userId: targetUserId } },
     data: { role: newRole },
   });
+
+  const doc = await prisma.document.findUnique({ where: { id: documentId } });
+  if (doc)
+    revokeConnection(doc.roomId, targetUserId, 4003, "Permissions changed");
 
   return updated;
 }

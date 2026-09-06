@@ -28,11 +28,11 @@ model Document{
   title     String   @default("Untitled")
   roomId    String   @unique @default(uuid()) 
   content   Bytes?  
-  createdAt DateTime @default(now())
+  createdAt DateTime @default(now()) 
   updatedAt DateTime @updatedAt
 
   ownerId String
-  owner   User   @relation("OwnedDocuments", fields: [ownerId], references: [id])
+  owner   User   @relation("OwnedDocuments", fields: [ownerId], references: [id],onDelete: Cascade)
 
   members DocumentMember[]
 

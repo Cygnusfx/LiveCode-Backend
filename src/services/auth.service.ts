@@ -2,11 +2,6 @@ import { prisma } from "../config/prisma.js";
 import { AppError } from "../utils/AppError.js";
 import bcrypt from "bcryptjs";
 
-// Todo: create user
-// update user data
-// delete user
-// get user data
-
 // create user data
 export async function createUserData(
   id: string,
