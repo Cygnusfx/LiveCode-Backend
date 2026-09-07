@@ -36,6 +36,7 @@ export const getDocumentsForUser = asyncHandler(
       updatedAt: d.updatedAt.toISOString(),
       role: d.role,
       ownerEmail: d.ownerEmail,
+      username: d.username,
     }));
 
     res.json(response);
@@ -220,7 +221,7 @@ export const listSharedDocuments = asyncHandler(
 export const exportDocument = asyncHandler(
   async (req: Request, res: Response) => {
     if (!req.user) throw new AppError("Not authenticated", 401);
-    
+
     const doc = await documentService.getDocumentForUser(
       req.params.documentId as string,
       req.user.id,
