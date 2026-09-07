@@ -2,18 +2,19 @@ import express from "express";
 import cors from "cors";
 import http from "http";
 import { env } from "./config/env.js";
-import { requireAuth } from "./middleware/auth.middleware.js";
 import authRouter from "./routes/auth.routes.js";
 import documentRouter from "./routes/document.routes.js";
 import { errorHandler } from "./middleware/error.middleware.js";
 import { attachWebSocketServer } from "./ws/setupWs.js";
 import { setupPersistence } from "./ws/persistence.js";
 import userRouter from "./routes/user.routes.js";
+import { generalLimiter } from "./middleware/rateLimit.middleware.js";
 
 const app = express();
 
 app.use(cors({ origin: env.clientOrigin, credentials: true }));
 app.use(express.json());
+app.use(generalLimiter);
 
 app.get("/health", (_req, res) => {
   res.json({ status: "ok" });

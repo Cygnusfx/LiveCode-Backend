@@ -89,11 +89,40 @@ export async function getDocumentByRoomIdForUser(
   return { ...document, role: membership.role as DocumentRole };
 }
 
+// export async function inviteMembers(
+//   documentId: string,
+//   emails: string[],
+//   role: "EDITOR" | "VIEWER",
+// ) {
+//   const results: { email: string; success: boolean; message?: string }[] = [];
+
+//   for (const email of emails) {
+//     const invitee = await prisma.user.findUnique({ where: { email } });
+//     if (!invitee) {
+//       results.push({ email, success: false, message: "No account found" });
+//       continue;
+//     }
+//     await prisma.documentMember.upsert({
+//       where: { documentId_userId: { documentId, userId: invitee.id } },
+//       update: { role },
+//       create: { documentId, userId: invitee.id, role },
+//     });
+//     results.push({ email, success: true });
+//   }
+
+//   return results;
+// }
+
 export async function inviteMembers(
   documentId: string,
   emails: string[],
   role: "EDITOR" | "VIEWER",
 ) {
+  const document = await prisma.document.findUnique({
+    where: { id: documentId },
+  });
+  if (!document) throw new AppError("Document not found", 404);
+
   const results: { email: string; success: boolean; message?: string }[] = [];
 
   for (const email of emails) {
@@ -102,6 +131,15 @@ export async function inviteMembers(
       results.push({ email, success: false, message: "No account found" });
       continue;
     }
+    if (invitee.id === document.ownerId) {
+      results.push({
+        email,
+        success: false,
+        message: "This person already owns the document",
+      });
+      continue;
+    }
+
     await prisma.documentMember.upsert({
       where: { documentId_userId: { documentId, userId: invitee.id } },
       update: { role },

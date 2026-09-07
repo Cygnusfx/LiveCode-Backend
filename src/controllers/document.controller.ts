@@ -3,6 +3,7 @@ import { asyncHandler } from "../utils/asyncHandler.js";
 import { AppError } from "../utils/AppError.js";
 import * as documentService from "../services/document.service.js";
 import { DocumentSummaryDto } from "../types/dto.js";
+import * as exportService from "../services/export.service.js";
 
 // POST /api/documents — create a new document
 export const createDocument = asyncHandler(
@@ -213,5 +214,28 @@ export const listSharedDocuments = asyncHandler(
         avatarUrl: d.avatarUrl,
       })),
     );
+  },
+);
+
+export const exportDocument = asyncHandler(
+  async (req: Request, res: Response) => {
+    if (!req.user) throw new AppError("Not authenticated", 401);
+    
+    const doc = await documentService.getDocumentForUser(
+      req.params.documentId as string,
+      req.user.id,
+    );
+
+    const buffer = await exportService.exportAsDocx(
+      req.params.documentId as string,
+    );
+
+    res.writeHead(200, {
+      "Content-Type":
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "Content-Disposition": `attachment; filename="${doc.title}.docx"`,
+      "Content-Length": buffer.length,
+    });
+    res.end(buffer);
   },
 );

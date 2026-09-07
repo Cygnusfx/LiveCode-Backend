@@ -4,6 +4,24 @@ import { setupWSConnection } from "y-websocket/bin/utils";
 import { verifyToken } from "../utils/verifyToken.js";
 import { prisma } from "../config/prisma.js";
 
+const connectionAttempts = new Map<
+  string,
+  { count: number; resetAt: number }
+>();
+
+function isRateLimited(userId: string): boolean {
+  const now = Date.now();
+  const entry = connectionAttempts.get(userId);
+
+  if (!entry || now > entry.resetAt) {
+    connectionAttempts.set(userId, { count: 1, resetAt: now + 60_000 });
+    return false;
+  }
+
+  entry.count++;
+  return entry.count > 30; // 30 connection attempts per minute per user
+}
+
 interface TrackedConnection {
   ws: WebSocket;
   userId: string;
@@ -73,6 +91,11 @@ export function attachWebSocketServer(httpServer: HttpServer): void {
       return;
     }
 
+    if (isRateLimited(user.id)) {
+      socket.destroy();
+      return;
+    }
+
     const document = await prisma.document.findUnique({ where: { roomId } });
     if (!document) {
       socket.destroy();
@@ -89,9 +112,9 @@ export function attachWebSocketServer(httpServer: HttpServer): void {
       return;
     }
 
-    console.log(
-      `WS connection: user ${user.email} joined room ${roomId} as ${membership.role}`,
-    );
+    // console.log(
+    //   `WS connection: user ${user.email} joined room ${roomId} as ${membership.role}`,
+    // );
 
     // wss.handleUpgrade(req, socket, head, (conn) => {
     //   wss.emit("connection", conn, req);
