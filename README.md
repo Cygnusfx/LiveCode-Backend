@@ -125,12 +125,6 @@ cd client && npm run dev
 
 Visit `http://localhost:5173`.
 
-## How It Works
-
-See **`ARCHITECTURE.md`** for a full technical deep-dive — the CRDT sync model,
-the WebSocket authentication flow, the persistence layer, and the
-role/permission schema.
-
 ## License
 
 MIT (or your choice)
